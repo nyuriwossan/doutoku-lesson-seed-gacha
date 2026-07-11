@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>道徳授業のタネガチャ</title>
+<meta name="description" content="答えではなく、考える角度を引く。中学校「特別の教科 道徳」の構想支援ツール。完成指導案ではなく、授業の叩き台を3ルート提示します。">
+<style>
+/* ============================================================
+   道徳授業のタネガチャ
+   配色: 温かい紙色 × 墨 × 深緑(主) × えんじ(ガチャ) × 藍(ルート)
+   外部通信なし / システムフォントのみ
+   ============================================================ */
+:root {
+  --paper: #f6f3eb;
+  --paper-deep: #ece7db;
+  --ink: #2e2b26;
+  --ink-soft: #605b50;
+  --midori: #2f5d50;       /* 深緑: 主要アクション */
+  --midori-deep: #22463b;
+  --enji: #9a3b3b;         /* えんじ: ガチャ */
+  --enji-deep: #7d2e2e;
+  --ai: #33507a;           /* 藍: ルートA */
+  --rule: #dcd4c5;
+  --card: #fffdf8;
+  --warn-bg: #f5ecd9;
+  --warn-ink: #77500f;
+  --ok: #3d6b4f;
+  --radius: 16px;
+  --shadow: 0 1px 3px rgba(46,43,38,.08), 0 4px 16px rgba(46,43,38,.06);
+  --serif: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", serif;
+  --sans: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font-family: var(--sans); font-size: 16px; line-height: 1.7;
+  overflow-x: hidden;
+}
+#wrap { max-width: 720px; margin: 0 auto; padding: 0 16px 150px; }
+
+.app-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 2px 10px; border-bottom: 1px solid var(--rule); margin-bottom: 10px;
+}
+.app-header .brand { font-family: var(--serif); font-weight: 600; font-size: 17px; letter-spacing: .05em; cursor: pointer; }
+.brand .brand-sub { font-size: 11px; color: var(--ink-soft); display: block; letter-spacing: .14em; font-family: var(--sans); }
+.header-actions { display: flex; gap: 8px; }
+
+h1 { font-family: var(--serif); font-size: 25px; line-height: 1.45; margin: 16px 0 8px; letter-spacing: .04em; }
+h2 { font-family: var(--serif); font-size: 19px; margin: 22px 0 10px; letter-spacing: .04em; }
+h3 { font-size: 15px; margin: 16px 0 6px; color: var(--midori-deep); }
+p { margin: 8px 0; }
+.small { font-size: 13px; color: var(--ink-soft); }
+
+.card {
+  background: var(--card); border: 1px solid var(--rule);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 16px; margin: 12px 0; position: relative;
+}
+.notice {
+  background: var(--warn-bg); color: var(--warn-ink);
+  border: 1px solid #e2c99b; border-radius: 10px;
+  padding: 10px 12px; font-size: 13px; margin: 10px 0;
+}
+.notice.green { background: #e7efe9; color: var(--midori-deep); border-color: #c2d5c8; }
+
+button { font-family: var(--sans); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 48px; padding: 10px 18px;
+  border-radius: 13px; border: 1px solid var(--rule);
+  background: var(--card); color: var(--ink);
+  font-size: 16px; cursor: pointer;
+  transition: transform .05s ease, background .15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:active { transform: scale(.98); }
+.btn.primary { background: var(--midori); border-color: var(--midori); color: #fff; }
+.btn.primary:active { background: var(--midori-deep); }
+.btn.gacha {
+  background: var(--enji); border-color: var(--enji); color: #fff;
+  font-family: var(--serif); letter-spacing: .1em; font-size: 18px;
+  min-height: 60px; border-radius: 999px;
+  box-shadow: 0 3px 0 var(--enji-deep), var(--shadow);
+}
+.btn.gacha:active { box-shadow: 0 1px 0 var(--enji-deep); transform: translateY(2px); }
+.btn.ghost { background: transparent; }
+.btn.small { min-height: 40px; font-size: 13.5px; padding: 6px 12px; border-radius: 10px; }
+.btn.block { width: 100%; }
+.btn.danger { color: #8c3220; border-color: #d8b0a2; }
+.btn:focus-visible, .choice:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible {
+  outline: 3px solid rgba(47,93,80,.5); outline-offset: 2px;
+}
+.btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+.btn-row .btn { flex: 1; min-width: 130px; }
+
+.choice-group { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+.choice {
+  min-height: 44px; padding: 9px 14px;
+  border: 1.5px solid var(--rule); border-radius: 999px;
+  background: var(--card); font-size: 14.5px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; color: var(--ink);
+}
+.choice[aria-pressed="true"] { border-color: var(--midori); background: #e7efe9; color: var(--midori-deep); font-weight: 600; }
+.choice[aria-pressed="true"]::before { content: "✓"; font-size: 12px; }
+.choice-list { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.choice-list .choice { border-radius: 13px; justify-content: flex-start; width: 100%; text-align: left; }
+
+input[type=text], textarea {
+  width: 100%; font-size: 16px; color: var(--ink);
+  border: 1.5px solid var(--rule); border-radius: 10px;
+  padding: 11px 12px; background: var(--card);
+}
+textarea { min-height: 84px; resize: vertical; line-height: 1.6; }
+.field { margin: 14px 0; }
+.field > label { display: block; font-weight: 600; font-size: 14.5px; margin-bottom: 6px; }
+.pii-note { font-size: 12px; color: var(--warn-ink); margin: 4px 0 6px; }
+
+/* ---- トップ: 相談の入口 ---- */
+.top-hero { text-align: center; padding: 26px 6px 6px; }
+.top-hero .tane-mark {
+  display: inline-block; font-family: var(--serif);
+  border: 2px solid var(--enji); color: var(--enji);
+  border-radius: 999px; padding: 5px 14px; font-size: 12.5px; letter-spacing: .22em;
+  margin-bottom: 12px;
+}
+.top-hero h1 { margin: 4px 0 6px; }
+.top-hero .lede { color: var(--ink-soft); font-size: 14.5px; }
+.consult { padding: 20px 16px; }
+.consult h2 { margin-top: 2px; font-size: 20px; }
+details.acc { border: 1px solid var(--rule); border-radius: var(--radius); background: var(--card); margin: 12px 0; }
+details.acc > summary {
+  cursor: pointer; min-height: 52px; display: flex; align-items: center;
+  padding: 8px 16px; font-size: 14.5px; color: var(--midori-deep); font-weight: 600;
+  list-style: none;
+}
+details.acc > summary::-webkit-details-marker { display: none; }
+details.acc > summary::after { content: "＋"; margin-left: auto; color: var(--ink-soft); }
+details.acc[open] > summary::after { content: "－"; }
+details.acc .acc-body { padding: 0 16px 14px; border-top: 1px dashed var(--rule); }
+
+/* ---- 結果カード ---- */
+.plan-card { padding: 16px 16px 12px; border-left: 5px solid var(--ai); }
+.plan-card[data-family="reason"] { border-left-color: var(--ai); }
+.plan-card[data-family="position"] { border-left-color: var(--midori); }
+.plan-card[data-family="condition"] { border-left-color: var(--enji); }
+.route-badge {
+  display: inline-block; font-size: 11.5px; letter-spacing: .16em; font-weight: 700;
+  color: #fff; border-radius: 6px; padding: 2px 9px; margin-bottom: 6px;
+}
+.plan-card[data-family="reason"] .route-badge { background: var(--ai); }
+.plan-card[data-family="position"] .route-badge { background: var(--midori); }
+.plan-card[data-family="condition"] .route-badge { background: var(--enji); }
+.plan-view { font-size: 14px; color: var(--ink-soft); margin: 0 0 8px; }
+.q-main {
+  font-family: var(--serif); font-size: 19px; line-height: 1.6;
+  margin: 6px 0 4px; letter-spacing: .02em;
+}
+.plan-sec { border-top: 1px dashed var(--rule); padding: 10px 0 4px; margin-top: 10px; }
+.plan-sec .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sec-name { font-size: 12px; letter-spacing: .12em; color: var(--midori-deep); font-weight: 700; }
+.sec-tools { display: flex; gap: 4px; }
+.icon-btn {
+  min-width: 40px; min-height: 36px; border: 1px solid var(--rule);
+  background: var(--card); border-radius: 9px; font-size: 12px; cursor: pointer; color: var(--ink-soft);
+  padding: 2px 8px;
+}
+.icon-btn.locked { background: #e7efe9; border-color: var(--midori); color: var(--midori-deep); }
+.sec-body { margin-top: 4px; font-size: 15px; white-space: pre-wrap; }
+.sec-body ul, .sec-body ol { margin: 4px 0; padding-left: 22px; white-space: normal; }
+.reason { background: var(--paper-deep); border-radius: 10px; padding: 9px 12px; font-size: 13.5px; margin-top: 10px; }
+.reason b { color: var(--midori-deep); }
+details.more { margin-top: 10px; }
+details.more summary {
+  cursor: pointer; font-size: 13.5px; color: var(--midori-deep); font-weight: 600;
+  min-height: 44px; display: flex; align-items: center;
+}
+.warn-item { background: var(--warn-bg); color: var(--warn-ink); border-radius: 8px; padding: 8px 10px; font-size: 13px; margin: 6px 0; }
+.ok-item { background: #e7efe9; color: var(--midori-deep); border-radius: 8px; padding: 8px 10px; font-size: 13px; margin: 6px 0; }
+
+.adjust-panel { background: var(--paper-deep); border-radius: var(--radius); padding: 12px 14px; margin: 14px 0; }
+.adjust-panel h3 { margin-top: 2px; }
+
+.bottom-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  background: rgba(246,243,235,.96); border-top: 1px solid var(--rule);
+  backdrop-filter: blur(6px);
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+}
+.bottom-bar .inner { max-width: 720px; margin: 0 auto; display: flex; gap: 10px; }
+.bottom-bar .btn { flex: 1; }
+
+.modal-back {
+  position: fixed; inset: 0; background: rgba(46,43,38,.45); z-index: 50;
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.modal {
+  background: var(--card); width: 100%; max-width: 720px;
+  border-radius: 18px 18px 0 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+  max-height: 84vh; overflow-y: auto;
+}
+.modal h2 { margin-top: 4px; }
+.check-line { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 6px 0; font-size: 14.5px; }
+.check-line input { width: 22px; height: 22px; margin-top: 2px; flex: none; }
+
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  background: var(--ink); color: #fff; border-radius: 999px;
+  padding: 9px 18px; font-size: 13.5px; z-index: 60;
+  opacity: 0; transition: opacity .25s; pointer-events: none;
+}
+.toast.show { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+/* ---- 印刷 CSS（A4 1枚） ---- */
+#print-root { display: none; }
+@page { size: A4 portrait; margin: 12mm 14mm; }
+@media print {
+  body { background: #fff; font-size: 10.5pt; line-height: 1.5; }
+  #wrap, .bottom-bar, .modal-back, .toast, .no-print { display: none !important; }
+  #print-root { display: block; }
+  .print-sheet h1 { font-size: 15pt; margin: 0 0 6pt; border-bottom: 1.2pt solid #333; padding-bottom: 3pt; font-family: var(--serif); }
+  .p-meta { display: flex; flex-wrap: wrap; gap: 4pt 14pt; font-size: 9.5pt; margin-bottom: 6pt; }
+  .p-block { border: .6pt solid #888; border-radius: 3pt; padding: 5pt 7pt; margin: 4pt 0; break-inside: avoid; page-break-inside: avoid; }
+  .p-block .p-label { font-size: 8.5pt; letter-spacing: .15em; color: #444; font-weight: 700; }
+  .p-block .p-body { white-space: pre-wrap; }
+  .p-memo { min-height: 50pt; }
+  .p-foot { font-size: 8pt; color: #666; margin-top: 6pt; }
+}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header class="app-header no-print">
+    <div class="brand" id="brand-home" role="button" tabindex="0" aria-label="トップへ戻る">
+      道徳授業のタネガチャ
+      <span class="brand-sub">答えではなく、考える角度を引く。</span>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="btn-save-draft" aria-label="下書きをこの端末に保存">保存</button>
+    </div>
+  </header>
+  <main id="app"></main>
+</div>
+<div id="modal-root"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="print-root" aria-hidden="true"></div>
+<script>
+/* ===== DATA ===== */
+"use strict";
+
+const APP_VERSION = "0.1.0-mvp";
+const STORAGE_KEY = "doutoku-tane-gacha-draft-v1";
+
+/* --- 内容項目（中学校・現行学習指導要領 22項目 / 静的データ） --- */
+const CONTENT_ITEMS = [
+  { id: "A1",  area: "A", label: "自主、自律、自由と責任", officialGroup: "主として自分自身に関すること" },
+  { id: "A2",  area: "A", label: "節度、節制", officialGroup: "主として自分自身に関すること" },
+  { id: "A3",  area: "A", label: "向上心、個性の伸長", officialGroup: "主として自分自身に関すること" },
+  { id: "A4",  area: "A", label: "希望と勇気、克己と強い意志", officialGroup: "主として自分自身に関すること" },
+  { id: "A5",  area: "A", label: "真理の探究、創造", officialGroup: "主として自分自身に関すること" },
+  { id: "B6",  area: "B", label: "思いやり、感謝", officialGroup: "主として人との関わりに関すること" },
+  { id: "B7",  area: "B", label: "礼儀", officialGroup: "主として人との関わりに関すること" },
+  { id: "B8",  area: "B", label: "友情、信頼", officialGroup: "主として人との関わりに関すること" },
+  { id: "B9",  area: "B", label: "相互理解、寛容", officialGroup: "主として人との関わりに関すること" },
+  { id: "C10", area: "C", label: "遵法精神、公徳心", officialGroup: "主として集団や社会との関わりに関すること" },
+  { id: "C11", area: "C", label: "公正、公平、社会正義", officialGroup: "主として集団や社会との関わりに関すること" },
+  { id: "C12", area: "C", label: "社会参画、公共の精神", officialGroup: "主として集団や社会との関わりに関すること" },
+  { id: "C13", area: "C", label: "勤労", officialGroup: "主として集団や社会との関わりに関すること" },
+  { id: "C14", area: "C", label: "家族愛、家庭生活の充実", officialGroup: "主として集団や社会との関わりに関すること" },
+  { id: "C15", area: "C", label: "よりよい学校生活、集団生活の充実", officialGroup: "主として集団や社会との関わりに関すること" },
+  { id: "C16", area: "C", label: "郷土の伝統と文化の尊重、郷土を愛する態度", officialGroup: "主として集団や社会との関わりに関すること" },
+  { id: "C17", area: "C", label: "我が国の伝統と文化の尊重、国を愛する態度", officialGroup: "主として集団や社会との関わりに関すること" },
+  { id: "C18", area: "C", label: "国際理解、国際貢献", officialGroup: "主として集団や社会との関わりに関すること" },
+  { id: "D19", area: "D", label: "生命の尊さ", officialGroup: "主として生命や自然、崇高なものとの関わりに関すること" },
+  { id: "D20", area: "D", label: "自然愛護", officialGroup: "主として生命や自然、崇高なものとの関わりに関すること" },
+  { id: "D21", area: "D", label: "感動、畏敬の念", officialGroup: "主として生命や自然、崇高なものとの関わりに関すること" },
+  { id: "D22", area: "D", label: "よりよく生きる喜び", officialGroup: "主として生命や自然、崇高なものとの関わりに関すること" }
+];
+const AREA_LABELS = { A: "主として自分自身に関すること", B: "主として人との関わりに関すること", C: "主として集団や社会との関わりに関すること", D: "主として生命や自然、崇高なものとの関わりに関すること" };
+
+/* --- 教材のおおまかなタイプ --- */
+const MATERIAL_TYPES = [
+  { id: "auto",      label: "おまかせ" },
+  { id: "choice",    label: "迷って何かを選ぶ話" },
+  { id: "clash",     label: "人と人がぶつかる話" },
+  { id: "regret",    label: "失敗や後悔を扱う話" },
+  { id: "rule",      label: "ルールや公平を考える話" },
+  { id: "group",     label: "仲間や集団を扱う話" },
+  { id: "effort",    label: "生き方や努力を扱う話" },
+  { id: "life",      label: "生命や自然を扱う話" },
+  { id: "society",   label: "社会の問題を扱う資料" },
+  { id: "infomoral", label: "情報モラル" },
+  { id: "unknown",   label: "よく分からない" },
+  { id: "other",     label: "その他" }
+];
+
+/* --- 葛藤パターン（価値A×価値B） --- */
+const CONFLICT_PATTERNS = [
+  { id: "rule-vs-circumstance", valueA: "規則や公平さ", valueB: "個別の事情への配慮",
+    description: "全員を同じに扱うことと、事情に応じて扱うことの間の迷い",
+    types: ["rule", "society", "choice", "group"], items: ["C10", "C11", "B9"], riskTags: [] },
+  { id: "honesty-vs-relation", valueA: "正直であること", valueB: "相手との関係を守ること",
+    description: "本当のことを伝えることと、相手を傷つけないことの間の迷い",
+    types: ["clash", "choice", "regret"], items: ["B8", "A1", "B9"], riskTags: [] },
+  { id: "self-vs-group", valueA: "自分の考えを通すこと", valueB: "集団の空気や期待",
+    description: "自分の思いと、周囲の期待や集団のまとまりとの間の迷い",
+    types: ["group", "choice", "clash", "effort"], items: ["C15", "A1", "B9"], riskTags: [] },
+  { id: "help-vs-independence", valueA: "手を貸すこと", valueB: "相手の力に任せること",
+    description: "助けることが、相手のためになるとは限らないという迷い",
+    types: ["clash", "choice", "group"], items: ["B6", "B9", "A3"], riskTags: [] },
+  { id: "now-vs-future", valueA: "目の前の楽しさや楽さ", valueB: "先のための我慢",
+    description: "今やりたいことと、後で大切になることの間の迷い",
+    types: ["effort", "regret", "choice"], items: ["A2", "A4"], riskTags: [] },
+  { id: "safety-vs-challenge", valueA: "確実で安全な道", valueB: "失敗するかもしれない挑戦",
+    description: "うまくいく保証がない中で、一歩を踏み出すかどうかの迷い",
+    types: ["effort", "choice", "regret"], items: ["A4", "A5", "A3"], riskTags: [] },
+  { id: "majority-vs-minority", valueA: "多数の納得", valueB: "少数の事情",
+    description: "多くの人の都合と、一部の人の事情のどちらを優先するかの迷い",
+    types: ["group", "rule", "society"], items: ["C11", "B9", "C12"], riskTags: [] },
+  { id: "freedom-vs-responsibility", valueA: "自由にふるまうこと", valueB: "責任を引き受けること",
+    description: "自由の範囲と、その結果を誰が引き受けるかという迷い",
+    types: ["rule", "infomoral", "society", "choice"], items: ["A1", "C10", "C12"], riskTags: [] },
+  { id: "convenience-vs-rights", valueA: "便利さや面白さ", valueB: "相手の気持ちや権利",
+    description: "手軽さの裏で、誰かの負担や権利が見えにくくなるという問題",
+    types: ["infomoral", "society", "rule"], items: ["C10", "B6", "C11"], riskTags: [] },
+  { id: "knowing-vs-acting", valueA: "頭では大切だと分かっていること", valueB: "日々の行動",
+    description: "大切だと分かっていることと、実際の行動とのずれ",
+    types: ["life", "effort", "regret", "society"], items: ["D19", "D22", "D20"], riskTags: ["生命"] },
+  { id: "duty-vs-feeling", valueA: "役割としてやるべきこと", valueB: "自分の気持ち",
+    description: "立場上求められることと、自分の本音との間の迷い",
+    types: ["group", "clash", "effort", "society"], items: ["C13", "C15", "A1"], riskTags: [] },
+  { id: "distance-vs-involvement", valueA: "関わらずにいること", valueB: "踏み込んで関わること",
+    description: "見て見ぬふりと、口を出すことのどちらにも理由があるという迷い",
+    types: ["clash", "group", "society", "choice"], items: ["C11", "B6", "C12"], riskTags: [] }
+];
+
+/* --- 発問系統（3ルート） --- */
+const ROUTE_FAMILIES = [
+  { id: "reason",    short: "見方A", label: "理由・内面", view: "行動の正しさではなく、{S}が何を守ろうとしていたかを見るルートです。" },
+  { id: "position",  short: "見方B", label: "立場・関係", view: "{S}以外の立場に立って、同じ場面の見え方の違いを見るルートです。" },
+  { id: "condition", short: "見方C", label: "条件・結果", view: "条件や結果をずらして、判断が変わる境目を見るルートです。" }
+];
+
+/* --- 発問ムーブ --- */
+const QUESTION_MOVES = [
+  { id: "protecting-value", family: "reason", label: "守ろうとしたものを見る",
+    template: "{S}は、この場面で何を守ろうとしていたのだろう。",
+    checkPoint: "{S}が迷った・決断した場面の描かれ方" },
+  { id: "both-important", family: "reason", label: "どちらも大切だった迷いを見る",
+    template: "{S}が迷ったのは、{A}と{B}のどちらも大切だったからではないだろうか。",
+    checkPoint: "{A}と{B}が教材の中で実際に対立しているか" },
+  { id: "cannot-do", family: "reason", label: "分かっていてもできない理由を見る",
+    template: "正しいと分かっていても、そのとおりにできないのは、どんなときだろう。",
+    checkPoint: "{S}が「できなかった」場面があるか" },
+  { id: "fear-of-losing", family: "reason", label: "恐れていたものを見る",
+    template: "{S}は、何を失うことを恐れていたのだろう。",
+    checkPoint: "{S}のためらいが読み取れる箇所" },
+  { id: "undecided-why", family: "reason", label: "決められない理由を見る",
+    template: "{S}がすぐに決められなかったのは、なぜだろう。",
+    checkPoint: "{S}が迷う過程が描かれているか" },
+
+  { id: "receiver-view", family: "position", label: "行為を受けた側から見る",
+    template: "行為を受けた側から見ると、この出来事はどう見えるだろう。",
+    checkPoint: "行為を受けた側の描写や台詞の有無" },
+  { id: "bystander", family: "position", label: "見ていた人から見る",
+    template: "そばで見ていて何もしなかった人は、本当にこの出来事と関係がないのだろうか。",
+    checkPoint: "周囲の人物の存在と反応" },
+  { id: "who-bears-burden", family: "position", label: "負担を引き受ける人を見る",
+    template: "この行動によって、誰がどんな負担を引き受けているだろう。",
+    checkPoint: "行動の影響が及ぶ範囲の人物" },
+  { id: "majority-minority", family: "position", label: "多数派と少数派の見え方を比べる",
+    template: "多数派と少数派とでは、この場面はどう違って見えるだろう。",
+    checkPoint: "意見や立場が分かれている箇所" },
+  { id: "not-chosen-side", family: "position", label: "選ばなかった側の意味を見る",
+    template: "{S}が選ばなかった側には、どんな意味があっただろう。",
+    checkPoint: "{S}に複数の選択肢があったか" },
+
+  { id: "change-condition", family: "condition", label: "条件を一つ変えて見る",
+    template: "どんな条件が一つ変わったら、{S}の判断は変わっただろう。",
+    checkPoint: "{S}の判断に影響した状況・条件" },
+  { id: "different-result", family: "condition", label: "結果が違った場合を見る",
+    template: "もし結果が違っていたら、この行動への見方は変わるだろうか。",
+    checkPoint: "行動と結果のつながりの描かれ方" },
+  { id: "everyone-does", family: "condition", label: "全員が同じ行動を取った場合を見る",
+    template: "もし全員が同じ行動を取ったら、何が起きるだろう。",
+    checkPoint: "行動が周囲に広がった場合に成り立つか" },
+  { id: "intent-vs-result", family: "condition", label: "善意と結果のずれを見る",
+    template: "意図はよくても結果がよくないとき、その行動をどう考えればよいだろう。",
+    checkPoint: "意図と結果のずれが読み取れる箇所" },
+  { id: "right-vs-doable", family: "condition", label: "正しさと実行可能性を分けて見る",
+    template: "「正しいこと」と「実際にできること」は、どこでずれるのだろう。",
+    checkPoint: "実行をためらわせる事情の有無" },
+  { id: "value-gap", family: "condition", label: "両立しない条件を見る",
+    template: "{A}と{B}が両立しないのは、どんな条件があるからだろう。",
+    checkPoint: "{A}と{B}の対立が生まれた状況" }
+];
+
+/* --- 補助発問（系統別） --- */
+const SUB_QUESTIONS = {
+  reason: [
+    "その考えは、何を大事にしているのだろう。",
+    "同じ行動でも、理由が違えば見方は変わるだろうか。",
+    "{S}の中で、何と何がぶつかっていたのだろう。"
+  ],
+  position: [
+    "その立場の人は、何を望んでいただろう。",
+    "同じ場面でも、立場によって見えるものはどう違うだろう。",
+    "その立場からは、どんな事情が見えているだろう。"
+  ],
+  condition: [
+    "考えが変わる条件と、変わらない条件は何だろう。",
+    "時間が経ってから振り返ると、見え方は変わるだろうか。",
+    "どこまでなら受け入れられて、どこからは受け入れられないだろう。"
+  ]
+};
+
+/* --- 揺さぶり（建前回答への対応） --- */
+const SHAKE_QUESTIONS = [
+  "そのとおりにできない人がいるとしたら、どんな事情があるだろう。",
+  "それを実行するとき、いちばん難しいのはどこだろう。",
+  "もし結果が反対になっても、同じ判断をするだろうか。",
+  "その考えで、負担を引き受けるのは誰だろう。",
+  "全員がそうしたら、困る人はいないだろうか。",
+  "「分かっているのにやらない」のは、なぜだと思うか。"
+];
+
+/* --- 意見が一方向に偏った場合の問い --- */
+const BIAS_QUESTIONS = [
+  "反対の立場に、あえて理由を一つ付けるなら何だろう。",
+  "今の意見が見落としているかもしれない事情はないだろうか。",
+  "同じ結論でも、理由が違う人はいないだろうか。",
+  "少数の意見は、何を守ろうとしているのだろう。"
+];
+
+/* --- 発言が止まった場合の足場 --- */
+const SUPPORTS = [
+  { id: "s-three-choice", label: "二択ではなく三択にし、「まだ決められない」を正式な選択肢にする", tags: ["stuck", "quiet", "tatemae"] },
+  { id: "s-one-word", label: "文章ではなく一語だけ書いて選ぶ形にする", tags: ["stuck", "writing", "quiet"] },
+  { id: "s-position-card", label: "立場カードを選ぶだけで参加できるようにする", tags: ["quiet", "stuck"] },
+  { id: "s-condition-card", label: "「条件が〜なら」の条件カードを配り、選んで考えられるようにする", tags: ["stuck"] },
+  { id: "s-teacher-read", label: "書かれた意見を教師が代読し、発言なしでも意見が場に出るようにする", tags: ["quiet", "anon"] },
+  { id: "s-think-first", label: "話合いの前に、一人で考える時間を確実に取る", tags: ["quiet", "think", "stuck"] },
+  { id: "s-anon-choice", label: "挙手ではなく匿名の選択（紙・カード）で立場を集める", tags: ["anon", "quiet"] },
+  { id: "s-write-then-choose", label: "先に書いてから選ぶ順にし、その場の空気で答えが流されないようにする", tags: ["anon", "tatemae", "think"] },
+  { id: "s-count-only", label: "個人で書いた後、集計結果だけを全体で見る", tags: ["anon", "quiet"] },
+  { id: "s-outlook", label: "活動の手順と残り時間を先に示し、見通しをもてるようにする", tags: ["outlook"] }
+];
+
+/* --- 教師の返し方 --- */
+const TEACHER_RESPONSES = [
+  "その考えは、何を守ろうとしていますか。",
+  "反対側から見ると、何が見えますか。",
+  "どんな条件なら、考えが変わりますか。",
+  "決め切れない部分は、どこですか。",
+  "今の意見に条件を一つ足すなら、何ですか。",
+  "同じ結論でも、理由が違う意見はありますか。",
+  "その行動で負担を受ける人は、いませんか。",
+  "結果が違った場合も、同じように考えますか。"
+];
+
+/* --- 多様な意見の扱い方 --- */
+const DIVERSITY_NOTES = [
+  "意見の人数ではなく、理由の種類で整理する。",
+  "少数意見が何を守ろうとしているかを確認してから先へ進む。",
+  "「まだ決められない」も一つの立場として板書に残す。",
+  "異なる意見を無理に一つへまとめず、分かれた条件を言葉にする。"
+];
+
+/* --- 見取りの観点 --- */
+const MITORI = [
+  "一つの見方だけでなく、別の立場を加えながら考えているか",
+  "判断するための条件を増やしているか",
+  "結論だけでなく、迷いの理由を言葉にしているか",
+  "他者の意見を受けて、自分の考えの理由を修正しているか",
+  "道徳的価値を実現することの難しさに気付いているか",
+  "「正しいかどうか」だけでなく、背景や負担に目を向けているか"
+];
+
+/* --- 振り返り（型つき） --- */
+const REFLECTIONS = [
+  { id: "r-new-position", type: "見方の変化", text: "授業の前には見えていなかった立場は、何ですか。" },
+  { id: "r-widen", type: "見方の変化", text: "一つの立場だけでは見えなかったことは、何ですか。" },
+  { id: "r-add-from-others", type: "見方の変化", text: "他の意見を聞いて、自分の考えに何を付け足しましたか。" },
+  { id: "r-reason-change", type: "見方の変化", text: "結論は変わらなくても、理由が変わったところはありますか。" },
+  { id: "r-condition", type: "条件の追加", text: "今日、判断するために必要だと思った条件は何ですか。" },
+  { id: "r-tadashi", type: "条件の追加", text: "今の自分の考えに「ただし」を付けるなら、何ですか。" },
+  { id: "r-next-condition", type: "条件の追加", text: "次に考えるなら、どの立場や条件を加えたいですか。" },
+  { id: "r-undecided", type: "決められなかった点", text: "最後まで簡単に決められなかったことは、何ですか。" },
+  { id: "r-difficulty", type: "決められなかった点", text: "大切だと分かっていても実行が難しいのは、なぜですか。" },
+  { id: "r-value-difficulty", type: "決められなかった点", text: "今日考えた価値には、どのような難しさがありますか。" }
+];
+
+/* --- 活動マスタ --- */
+function act(o) {
+  return Object.assign({ requires: [], talkLevel: "low", writingLoad: "low", disclosureRisk: "low", tags: [], families: ["reason", "position", "condition"] }, o);
+}
+const ACTIVITIES = [
+  act({ id: "a-two-column", title: "「守ろうとしたもの」と「失ったもの・諦めたもの」を二列に書く", duration: 8, groupTypes: ["individual"], writingLoad: "mid", families: ["reason"], detail: "上段に守ろうとしたもの、下段に代わりに失ったものや諦めたものを、短い言葉で書き出す。" }),
+  act({ id: "a-one-condition", title: "「判断が変わる条件」を一つだけ書く", duration: 6, groupTypes: ["individual"], families: ["condition"], detail: "「もし〜だったら考えが変わる」の〜に入る条件を、一人一つだけ書く。" }),
+  act({ id: "a-hesitate-point", title: "賛成・反対ではなく「迷う点」を書く", duration: 7, groupTypes: ["individual"], families: ["reason", "condition"], detail: "どちらかに決めるのではなく、決めにくくしているものは何かを短く書く。" }),
+  act({ id: "a-mark-text", title: "教材の中で判断が分かれそうな箇所に印を付ける", duration: 6, groupTypes: ["individual"], requires: ["教科書とノート"], families: ["reason", "position"], detail: "「人によって見方が分かれそうだ」と思う箇所に線や印を付け、理由を一言添える。" }),
+  act({ id: "a-hard-reason", title: "「大切だが実行が難しい理由」を書く", duration: 7, groupTypes: ["individual"], families: ["reason", "condition"], tags: ["tatemae"], detail: "「大切なのは分かる。でも難しい」の「でも」の中身を言葉にする。" }),
+  act({ id: "a-arrow", title: "授業前と後の考えを矢印でつなぐ", duration: 8, groupTypes: ["individual"], writingLoad: "mid", detail: "授業のはじめの考えを左に、今の考えを右に書き、矢印の上に「変わった理由・変わらなかった理由」を書く。" }),
+  act({ id: "a-three-choice", title: "三つの選択肢＋「まだ決められない」から近いものを選ぶ", duration: 6, groupTypes: ["individual"], tags: ["quiet", "stuck"], detail: "二択にせず、第三の選択肢と「まだ決められない」を正式な選択肢として用意し、いちばん近いものを選んで理由を一言書く。" }),
+  act({ id: "a-two-views", title: "二つの立場から一言ずつ書く", duration: 8, groupTypes: ["individual"], families: ["position"], detail: "対立する二つの立場それぞれになったつもりで、一言ずつ言い分を書く。" }),
+
+  act({ id: "a-pair-positions", title: "ペアで異なる立場を一つずつ担当して考える", duration: 10, groupTypes: ["pair"], talkLevel: "mid", families: ["position"], detail: "ペアで立場を分担し、それぞれの言い分を出し合ったあと、共通して大事にしているものを探す。" }),
+  act({ id: "a-pair-condition", title: "相手の意見に条件を一つ加える", duration: 8, groupTypes: ["pair"], talkLevel: "mid", families: ["condition"], detail: "相手の意見を否定せず、「ただし〜なら」という条件を一つ足して返す。" }),
+  act({ id: "a-pair-hesitation", title: "自分と相手の「迷った理由」を比べる", duration: 8, groupTypes: ["pair"], talkLevel: "mid", families: ["reason"], detail: "結論ではなく、迷った理由だけを見せ合い、同じ点と違う点を確かめる。" }),
+  act({ id: "a-pair-overlooked", title: "相手の考えが見落としている条件を一つ足す", duration: 8, groupTypes: ["pair"], talkLevel: "mid", families: ["condition", "position"], detail: "相手の考えを認めた上で、「この場合はどうなる？」という条件を一つだけ足す。" }),
+
+  act({ id: "a-group-value-sort", title: "意見を賛否ではなく「重視している価値」で分類する", duration: 12, groupTypes: ["group"], talkLevel: "high", writingLoad: "mid", requires: ["付箋"], families: ["reason", "position"], detail: "出た意見を賛成・反対で分けず、「何を大事にしている意見か」で仲間分けする。" }),
+  act({ id: "a-group-condition-sort", title: "判断が変わる条件をグループで整理する", duration: 12, groupTypes: ["group"], talkLevel: "high", families: ["condition"], detail: "各自が出した「判断が変わる条件」を集め、影響が大きい順に並べてみる。" }),
+  act({ id: "a-group-burden", title: "誰の負担が見落とされているかを検討する", duration: 10, groupTypes: ["group"], talkLevel: "high", families: ["position"], detail: "登場する立場を挙げ、それぞれが引き受けている負担を出し合い、見落とされがちな立場を探す。" }),
+  act({ id: "a-group-cards", title: "四つの立場カードを並べ替える", duration: 12, groupTypes: ["group"], talkLevel: "mid", requires: ["ワークシート"], families: ["position"], detail: "四つの立場カードを「事情がよく見える順」などの観点で並べ替え、並べた理由を話す。" }),
+
+  act({ id: "a-whole-reasons", title: "意見の人数ではなく「理由の種類」を板書で整理する", duration: 10, groupTypes: ["whole"], talkLevel: "mid", families: ["reason"], detail: "何人が賛成かではなく、どんな種類の理由が出たかを板書に残していく。" }),
+  act({ id: "a-whole-condition", title: "どの条件で考えが分かれたかを全体で整理する", duration: 10, groupTypes: ["whole"], talkLevel: "mid", families: ["condition"], detail: "意見が分かれた地点を「条件の違い」として言葉にし、黒板に残す。" }),
+  act({ id: "a-whole-undecided", title: "「決め切れない点」を全体で共有する", duration: 8, groupTypes: ["whole"], talkLevel: "mid", detail: "結論ではなく、まだ決め切れない点だけを出し合い、迷いを可視化する。" }),
+
+  act({ id: "a-anon-choice", title: "匿名の立場選択をして、集計だけを全体で見る", duration: 8, groupTypes: ["individual", "whole"], tags: ["anon", "quiet"], detail: "紙やカードで匿名の立場選択を行い、人数の分布だけを共有して、そこから理由を考える。" }),
+  act({ id: "a-write-share-short", title: "口頭発言ではなく短文を提出して共有する", duration: 9, groupTypes: ["individual", "whole"], tags: ["anon", "quiet"], detail: "一〜二文だけ書いて提出し、教師が読み上げて共有する。誰の意見かは明かさない。" }),
+  act({ id: "a-device-board", title: "端末で匿名投稿し、意見の分布を見る", duration: 10, groupTypes: ["individual", "whole"], requires: ["生徒用端末"], tags: ["anon", "quiet"], detail: "端末の共有ボードに匿名で短い意見を出し、種類ごとに眺める。" })
+];
+
+/* --- 調整チップ --- */
+const ADJUSTMENTS = [
+  { id: "adj-simpler",    label: "もっと簡単に" },
+  { id: "adj-shorter",    label: "もっと短時間で" },
+  { id: "adj-less-talk",  label: "話合いを減らす" },
+  { id: "adj-less-write", label: "書く量を減らす" },
+  { id: "adj-tatemae",    label: "建前を崩す" },
+  { id: "adj-position",   label: "別の立場から考える" },
+  { id: "adj-conflict",   label: "葛藤を強くする" },
+  { id: "adj-condition",  label: "条件を変えて考える" },
+  { id: "adj-less-sermon",label: "説教っぽさを減らす" },
+  { id: "adj-quiet",      label: "発言しない生徒も参加できる形に" },
+  { id: "adj-grade1",     label: "中学1年向けに易しく" },
+  { id: "adj-grade3",     label: "中学3年向けに深く" }
+];
+
+/* --- 困りごと --- */
+const CONCERNS = [
+  { id: "none",       label: "何も決まっていない" },
+  { id: "question",   label: "中心発問が決まらない" },
+  { id: "tatemae",    label: "建前の答えしか出なさそう" },
+  { id: "stuck",      label: "話合いが止まりそう" },
+  { id: "activity",   label: "活動が決まらない" },
+  { id: "reflection", label: "振り返りが決まらない" }
+];
+
+/* --- 学級の様子 --- */
+const CLASS_TENDENCIES = [
+  "発言が活発", "一部の生徒だけが発言する", "全体での発言が少ない", "建前の回答が多い",
+  "意見が一方向に偏りやすい", "話合いが感想交換で終わりやすい", "書くことへの負担が大きい",
+  "対話への心理的抵抗がある", "個人思考の時間が必要", "活動の見通しを示す必要がある", "特に指定しない"
+];
+
+/* --- 避けたい活動 --- */
+const AVOIDED_ACTIVITIES = [
+  "全員発表", "ペア活動", "グループ活動", "移動を伴う活動", "長文記述", "即興発表",
+  "多数決", "ロールプレイ", "端末利用", "個人的経験を話す活動", "特に指定しない"
+];
+
+/* --- 使用できるもの --- */
+const TOOLS = ["教科書とノート", "ワークシート", "大型提示装置", "生徒用端末", "付箋", "ミニホワイトボード", "特に指定しない"];
+
+/* --- riskTagsキーワード --- */
+const RISK_KEYWORDS = ["家族", "いじめ", "病気", "障害", "死", "生命", "いのち", "命", "貧困", "災害", "犯罪", "国籍", "文化", "宗教", "性別", "孤立", "虐待", "自傷", "戦争", "差別"];
+const DISCLOSURE_NOTE = "生徒自身や家庭の実体験を話す必要はありません。教材内の人物、仮想事例、提示された立場を使って考えられます。";
+
+/* ===== ENGINE ===== */
+
+function rngPick(arr, excludeIds) {
+  const ex = excludeIds || [];
+  const pool = arr.filter(x => !ex.includes(x.id !== undefined ? x.id : x));
+  const base = pool.length ? pool : arr;
+  return base[Math.floor(Math.random() * base.length)];
+}
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function defaultInput() {
+  return {
+    concern: "none",
+    materialTitle: "",
+    materialType: "auto",
+    grade: null,             // 1|2|3|null
+    duration: null,          // 45|50|"short"|null
+    contentItemIds: [],
+    classTendencies: [],
+    avoidedActivities: [],
+    availableTools: []
+  };
+}
+
+/* 教材タイプ＋内容項目指定 → 使用可能な葛藤 */
+function compatibleConflicts(input) {
+  let pool = CONFLICT_PATTERNS.slice();
+  const t = input.materialType;
+  if (t && !["auto", "unknown", "other"].includes(t)) {
+    const byType = pool.filter(c => c.types.includes(t));
+    if (byType.length) pool = byType;
+  }
+  if (input.contentItemIds && input.contentItemIds.length) {
+    const byItem = pool.filter(c => c.items.some(id => input.contentItemIds.includes(id)));
+    if (byItem.length) pool = byItem;
+  }
+  return pool;
+}
+
+/* riskTags 判定（葛藤タグ＋教材タイプ＋教材名キーワード） */
+function detectRiskTags(input, conflict) {
+  const tags = new Set(conflict && conflict.riskTags ? conflict.riskTags : []);
+  if (input.materialType === "life") tags.add("生命");
+  const title = input.materialTitle || "";
+  RISK_KEYWORDS.forEach(k => { if (title.includes(k)) tags.add(k === "いのち" || k === "命" ? "生命" : k); });
+  return [...tags];
+}
+
+/* 主語（教材本文は読めないため汎用語のみ） */
+const SUBJECTS = ["主人公", "この人物", "登場人物"];
+function fillTemplate(tpl, conflict, subject) {
+  return tpl
+    .replace(/\{S\}/g, subject)
+    .replace(/\{A\}/g, conflict.valueA)
+    .replace(/\{B\}/g, conflict.valueB);
+}
+
+/* 避けたい活動・道具・時間・学級傾向で活動をフィルタ */
+function filterActivities(input, familyId) {
+  const avoided = input.avoidedActivities || [];
+  const tools = (input.availableTools || []).filter(t => t !== "特に指定しない");
+  const tendencies = input.classTendencies || [];
+  return ACTIVITIES.filter(a => {
+    if (familyId && !a.families.includes(familyId)) return false;
+    if (avoided.includes("ペア活動") && a.groupTypes.includes("pair") && a.groupTypes.length === 1) return false;
+    if (avoided.includes("ペア活動") && a.groupTypes.every(g => g === "pair")) return false;
+    if (avoided.includes("グループ活動") && a.groupTypes.every(g => g === "group")) return false;
+    if (avoided.includes("全員発表") && a.groupTypes.every(g => g === "whole") && a.talkLevel === "high") return false;
+    if (avoided.includes("長文記述") && a.writingLoad === "high") return false;
+    if (avoided.includes("端末利用") && a.requires.includes("生徒用端末")) return false;
+    if (avoided.includes("移動を伴う活動") && a.tags.includes("move")) return false;
+    if (avoided.includes("即興発表") && a.tags.includes("impromptu")) return false;
+    if (avoided.includes("多数決") && a.tags.includes("vote")) return false;
+    if (avoided.includes("ロールプレイ") && a.tags.includes("roleplay")) return false;
+    if (avoided.includes("個人的経験を話す活動") && a.disclosureRisk !== "low") return false;
+    if (a.disclosureRisk === "high") return false;
+    if (tools.length && a.requires.some(r => r !== "教科書とノート" && !tools.includes(r))) return false;
+    if (input.duration === "short" && a.duration > 10) return false;
+    if (tendencies.includes("対話への心理的抵抗がある") && a.talkLevel === "high") return false;
+    if (tendencies.includes("書くことへの負担が大きい") && a.writingLoad === "high") return false;
+    return true;
+  });
+}
+
+/* 学級傾向 → 足場 */
+function pickSupports(input, activity, plan) {
+  const t = input.classTendencies || [];
+  const wanted = new Set();
+  if (t.includes("全体での発言が少ない") || t.includes("一部の生徒だけが発言する")) { wanted.add("s-think-first"); wanted.add("s-teacher-read"); }
+  if (t.includes("対話への心理的抵抗がある")) { wanted.add("s-anon-choice"); wanted.add("s-position-card"); }
+  if (t.includes("建前の回答が多い")) { wanted.add("s-write-then-choose"); }
+  if (t.includes("意見が一方向に偏りやすい")) { wanted.add("s-write-then-choose"); }
+  if (t.includes("書くことへの負担が大きい")) { wanted.add("s-one-word"); }
+  if (t.includes("個人思考の時間が必要")) { wanted.add("s-think-first"); }
+  if (t.includes("活動の見通しを示す必要がある")) { wanted.add("s-outlook"); }
+  if (input.concern === "stuck") { wanted.add("s-three-choice"); wanted.add("s-teacher-read"); wanted.add("s-think-first"); }
+  if (plan && plan.adjustFlags && plan.adjustFlags.quiet) { wanted.add("s-anon-choice"); wanted.add("s-count-only"); wanted.add("s-teacher-read"); }
+  const picked = SUPPORTS.filter(s => wanted.has(s.id));
+  const rest = shuffle(SUPPORTS.filter(s => !wanted.has(s.id)));
+  while (picked.length < 2 && rest.length) picked.push(rest.pop());
+  return picked.slice(0, 4);
+}
+
+/* 説教化防止チェック（機械的に「安全」と断定しない） */
+const BANNED_FRAGMENTS = ["大切なのはなぜ", "どうすればよいですか", "どんな気持ちでしたか", "正しかったですか", "同じ経験", "見習", "実行しましょう", "多数決"];
+function sermonCheck(plan) {
+  const joined = [plan.question.text, plan.activity.title, plan.reflection.text].join("／");
+  const warns = [];
+  BANNED_FRAGMENTS.forEach(f => { if (joined.includes(f)) warns.push("「" + f + "」を含む表現があります。問いの形を見直してください。"); });
+  CONTENT_ITEMS.forEach(ci => {
+    ci.label.split("、").forEach(word => {
+      if (plan.question.text.includes(word + "が大切") || plan.question.text.includes(word + "とは何")) {
+        warns.push("中心発問が内容項目名（" + word + "）をそのまま答えさせる形になっていないか確認してください。");
+      }
+    });
+  });
+  if (/べきだ|べきです/.test(plan.question.text)) {
+    warns.push("この問いは、教師の期待する結論が透ける可能性があります。「どうするべきか」ではなく「何を条件に判断するか」へ変更する案があります。");
+  }
+  if (warns.length) return { ok: false, messages: warns };
+  return { ok: true, messages: ["説教化につながる明確な要素は見つかりませんでした。ただし、教師の問い返しやまとめ方によって印象は変わります。"] };
+}
+
+/* 内容項目候補（答えではなく補助情報） */
+function inferContentItems(input, conflict) {
+  if (input.contentItemIds && input.contentItemIds.length) {
+    return input.contentItemIds.map(id => CONTENT_ITEMS.find(c => c.id === id)).filter(Boolean);
+  }
+  return (conflict.items || []).slice(0, 3).map(id => CONTENT_ITEMS.find(c => c.id === id)).filter(Boolean);
+}
+
+/* 困りごとによる発問ムーブの重み付け */
+function movePoolFor(familyId, input, plan) {
+  let pool = QUESTION_MOVES.filter(m => m.family === familyId);
+  const flags = (plan && plan.adjustFlags) || {};
+  if (input.concern === "tatemae" || flags.tatemae) {
+    const pref = pool.filter(m => ["cannot-do", "fear-of-losing", "who-bears-burden", "everyone-does", "intent-vs-result", "right-vs-doable", "different-result", "value-gap", "bystander"].includes(m.id));
+    if (pref.length) pool = pref;
+  }
+  if (flags.conflict) {
+    const pref = pool.filter(m => ["both-important", "undecided-why", "not-chosen-side", "majority-minority", "value-gap", "right-vs-doable"].includes(m.id));
+    if (pref.length) pool = pref;
+  }
+  if (flags.grade3) {
+    const pref = pool.filter(m => ["who-bears-burden", "intent-vs-result", "value-gap", "bystander", "cannot-do", "majority-minority", "right-vs-doable"].includes(m.id));
+    if (pref.length) pool = pref;
+  }
+  if (flags.grade1) {
+    const pref = pool.filter(m => ["protecting-value", "undecided-why", "receiver-view", "not-chosen-side", "change-condition", "different-result"].includes(m.id));
+    if (pref.length) pool = pref;
+  }
+  return pool;
+}
+
+/* 1案を構築 */
+function buildPlan(input, family, locks, prev, usedIds) {
+  locks = locks || {};
+  usedIds = usedIds || { moves: [], activities: [], reflections: [], refTypes: [] };
+  const plan = prev ? JSON.parse(JSON.stringify(prev)) : {};
+  plan.family = family.id;
+  plan.familyLabel = family.label;
+  plan.familyShort = family.short;
+  plan.adjustFlags = plan.adjustFlags || {};
+
+  /* 葛藤 */
+  if (!(locks.focus && prev && prev.conflictId)) {
+    const conflict = rngPick(compatibleConflicts(input), prev && !locks.focus ? [prev.conflictId] : []);
+    plan.conflictId = conflict.id;
+  }
+  const conflict = CONFLICT_PATTERNS.find(c => c.id === plan.conflictId);
+  const subject = plan.subject && locks.question ? plan.subject : rngPick(SUBJECTS);
+  plan.subject = subject;
+  plan.focus = conflict.description;
+  plan.view = fillTemplate(family.view, conflict, subject);
+
+  /* 中心発問 */
+  if (!(locks.question && prev && prev.question)) {
+    const move = rngPick(movePoolFor(family.id, input, plan), usedIds.moves.concat(prev && prev.question ? [prev.question.moveId] : []));
+    plan.question = { moveId: move.id, text: fillTemplate(move.template, conflict, subject) };
+    plan.checkPoint = fillTemplate(move.checkPoint, conflict, subject);
+  }
+  usedIds.moves.push(plan.question.moveId);
+
+  /* 補助発問・揺さぶり・偏り対応 */
+  plan.subQuestions = shuffle(SUB_QUESTIONS[family.id]).slice(0, 2).map(t => fillTemplate(t, conflict, subject));
+  plan.shakes = shuffle(SHAKE_QUESTIONS).slice(0, (input.concern === "tatemae" || plan.adjustFlags.tatemae) ? 3 : 2);
+  plan.biasQuestion = rngPick(BIAS_QUESTIONS);
+
+  /* 活動 */
+  if (!(locks.activity && prev && prev.activity)) {
+    let pool = filterActivities(input, family.id);
+    if (!pool.length) pool = filterActivities(input, null);
+    if (!pool.length) pool = ACTIVITIES.filter(a => a.groupTypes.includes("individual"));
+    const flags = plan.adjustFlags;
+    const constrain = (p, f) => { const q = p.filter(f); return q.length ? q : p; };
+    if (flags.simpler) pool = constrain(pool, a => a.writingLoad === "low" && a.duration <= 8);
+    if (flags.shorter) pool = constrain(pool, a => a.duration <= 7);
+    if (flags.lessTalk) pool = constrain(pool, a => a.talkLevel === "low" && a.groupTypes.includes("individual"));
+    if (flags.lessWrite) pool = constrain(pool, a => a.writingLoad === "low");
+    if (flags.quiet) pool = constrain(pool, a => a.tags.includes("anon") || a.tags.includes("quiet") || (a.talkLevel === "low" && a.groupTypes.includes("individual")));
+    if (flags.grade1) pool = constrain(pool, a => a.writingLoad === "low");
+    if (input.concern === "stuck") pool = constrain(pool, a => a.tags.includes("quiet") || a.tags.includes("stuck") || a.talkLevel !== "high");
+    const exclude = usedIds.activities.concat(prev && prev.activity && !locks.activity ? [prev.activity.id] : []);
+    const a = rngPick(pool, exclude);
+    plan.activity = { id: a.id, title: a.title, detail: a.detail, duration: a.duration, groupTypes: a.groupTypes, talkLevel: a.talkLevel };
+  }
+  usedIds.activities.push(plan.activity.id);
+
+  /* 振り返り */
+  if (!(locks.reflection && prev && prev.reflection)) {
+    let rpool = REFLECTIONS.filter(r => !usedIds.refTypes.includes(r.type));
+    if (!rpool.length) rpool = REFLECTIONS;
+    if (plan.adjustFlags.grade1) {
+      const easy = rpool.filter(r => ["r-new-position", "r-condition", "r-undecided", "r-add-from-others"].includes(r.id));
+      if (easy.length) rpool = easy;
+    }
+    const r = rngPick(rpool, usedIds.reflections.concat(prev && prev.reflection && !locks.reflection ? [prev.reflection.id] : []));
+    plan.reflection = { id: r.id, type: r.type, text: r.text };
+  }
+  usedIds.reflections.push(plan.reflection.id);
+  usedIds.refTypes.push(plan.reflection.type);
+
+  /* 足場・返し・見取り・多様な意見 */
+  plan.supports = pickSupports(input, plan.activity, plan).map(s => s.label);
+  plan.responses = shuffle(TEACHER_RESPONSES).slice(0, 4);
+  plan.diversity = shuffle(DIVERSITY_NOTES).slice(0, 2);
+  plan.mitori = shuffle(MITORI).slice(0, 3);
+
+  /* 注意・安全 */
+  plan.riskTags = detectRiskTags(input, conflict);
+  plan.riskNote = plan.riskTags.length ? DISCLOSURE_NOTE : null;
+  plan.notes = [];
+  plan.notes.push("この案は教材本文を解析したものではありません。教材の事実関係と合うか確認してください。");
+  if (plan.riskTags.length) plan.notes.push(DISCLOSURE_NOTE);
+  plan.notes.push("少数意見や「まだ決められない」を誤答として扱わないでください。");
+  if (plan.adjustFlags.lessSermon) plan.notes.push("まとめで教師が教訓を述べず、分かれた条件・残った迷いを言葉にして終える構成にしています。");
+  plan.sermon = sermonCheck(plan);
+
+  /* 内容項目候補 */
+  plan.contentCandidates = inferContentItems(input, conflict).map(c => c.area + "－" + c.label);
+  return plan;
+}
+
+/* 3案生成 */
+function generatePlans(input, prevPlans, locksList) {
+  input = input || defaultInput();
+  const families = ROUTE_FAMILIES.slice(); // 常に3系統
+  const usedIds = { moves: [], activities: [], reflections: [], refTypes: [] };
+  const plans = [];
+  for (let i = 0; i < 3; i++) {
+    const locks = (locksList && locksList[i]) || {};
+    const prev = prevPlans && prevPlans[i] && prevPlans[i].family === families[i].id ? prevPlans[i] : null;
+    plans.push(buildPlan(input, families[i], locks, prev, usedIds));
+  }
+  /* 重複防止の最終確認（同一発問・同一活動なら再抽選） */
+  for (let tries = 0; tries < 5; tries++) {
+    const qs = new Set(plans.map(p => p.question.moveId));
+    const as = new Set(plans.map(p => p.activity.id));
+    if (qs.size === 3 && as.size === 3) break;
+    for (let i = 1; i < 3; i++) {
+      if (plans.slice(0, i).some(p => p.question.moveId === plans[i].question.moveId || p.activity.id === plans[i].activity.id)) {
+        const u = { moves: plans.filter((_, j) => j !== i).map(p => p.question.moveId), activities: plans.filter((_, j) => j !== i).map(p => p.activity.id), reflections: plans.filter((_, j) => j !== i).map(p => p.reflection.id), refTypes: plans.filter((_, j) => j !== i).map(p => p.reflection.type) };
+        plans[i] = buildPlan(input, families[i], {}, null, u);
+      }
+    }
+  }
+  return plans;
+}
+
+/* 1案の部分引き直し（key: question|activity|reflection|all） */
+function redrawPlan(input, plans, index, key, locks) {
+  const family = ROUTE_FAMILIES.find(f => f.id === plans[index].family);
+  const others = plans.filter((_, j) => j !== index);
+  const usedIds = {
+    moves: others.map(p => p.question.moveId),
+    activities: others.map(p => p.activity.id),
+    reflections: others.map(p => p.reflection.id),
+    refTypes: others.map(p => p.reflection.type)
+  };
+  const l = Object.assign({}, locks || {});
+  if (key !== "all") {
+    /* 指定項目以外はロック扱いで維持 */
+    ["focus", "question", "activity", "reflection"].forEach(k => { if (k !== key) l[k] = true; });
+    l.focus = true;
+  }
+  return buildPlan(input, family, l, plans[index], usedIds);
+}
+
+/* 調整チップ適用 */
+function applyAdjustment(input, plans, index, adjId, locks) {
+  const plan = plans[index];
+  const flags = Object.assign({}, plan.adjustFlags);
+  const map = {
+    "adj-simpler": "simpler", "adj-shorter": "shorter", "adj-less-talk": "lessTalk",
+    "adj-less-write": "lessWrite", "adj-tatemae": "tatemae", "adj-conflict": "conflict",
+    "adj-less-sermon": "lessSermon", "adj-quiet": "quiet", "adj-grade1": "grade1", "adj-grade3": "grade3"
+  };
+  const family =
+    adjId === "adj-position" ? ROUTE_FAMILIES.find(f => f.id === "position") :
+    adjId === "adj-condition" ? ROUTE_FAMILIES.find(f => f.id === "condition") :
+    ROUTE_FAMILIES.find(f => f.id === plan.family);
+  if (map[adjId]) flags[map[adjId]] = true;
+  if (adjId === "adj-grade1") delete flags.grade3;
+  if (adjId === "adj-grade3") delete flags.grade1;
+  const others = plans.filter((_, j) => j !== index);
+  const usedIds = {
+    moves: others.map(p => p.question.moveId),
+    activities: others.map(p => p.activity.id),
+    reflections: others.map(p => p.reflection.id),
+    refTypes: others.map(p => p.reflection.type)
+  };
+  const prev = JSON.parse(JSON.stringify(plan));
+  prev.adjustFlags = flags;
+  if (family.id !== plan.family) { prev.question = null; prev.family = family.id; }
+  const l = Object.assign({}, locks || {});
+  /* 発問・活動に影響しない調整でもロック中の項目は維持される */
+  const rebuilt = buildPlan(input, family, l, prev, usedIds);
+  rebuilt.adjustFlags = flags;
+  return rebuilt;
+}
+
+/* テキスト出力（正式な教育用語に戻す） */
+function planToText(input, plan) {
+  const L = [];
+  L.push("【学年】" + (input.grade ? "中学" + input.grade + "年" : "（未指定）"));
+  L.push("【教材】" + (input.materialTitle || "（未記入）"));
+  L.push("【関係しそうな内容項目候補】" + plan.contentCandidates.join(" ／ "));
+  L.push("");
+  L.push("【授業の焦点】" + plan.focus);
+  L.push("【ルート】" + plan.familyLabel + "：" + plan.view);
+  L.push("");
+  L.push("【中心発問】" + plan.question.text);
+  L.push("【補助発問】");
+  plan.subQuestions.forEach(s => L.push("・" + s));
+  L.push("【揺さぶり発問】");
+  plan.shakes.forEach(s => L.push("・" + s));
+  L.push("・意見が偏ったとき：" + plan.biasQuestion);
+  L.push("");
+  L.push("【学習活動】" + plan.activity.title + "（約" + plan.activity.duration + "分）");
+  L.push("　" + plan.activity.detail);
+  L.push("【支援】");
+  plan.supports.forEach(s => L.push("・" + s));
+  L.push("【教師の返し】");
+  plan.responses.forEach(s => L.push("・" + s));
+  L.push("");
+  L.push("【振り返り】" + plan.reflection.text);
+  L.push("【見取り】別の立場や条件を加えながら、当初の考えをどのように広げたり修正したりしているかを見ます。");
+  plan.mitori.forEach(s => L.push("・" + s));
+  L.push("【留意点】");
+  plan.notes.forEach(s => L.push("・" + s));
+  L.push("");
+  L.push("※この案は完成指導案ではなく叩き台です。教材本文・年間指導計画・生徒の実態と照合してください。");
+  return L.join("\n");
+}
+
+/* ===== ENGINE-END ===== */
+
+/* ===== UI ===== */
+
+function createInitialState() {
+  return {
+    screen: "home",
+    input: defaultInput(),
+    plans: [],
+    selectedPlanIndex: null,
+    locks: { 0: {}, 1: {}, 2: {} },
+    edited: null,
+    history: []
+  };
+}
+let state = createInitialState();
+if (typeof window !== "undefined") window.APP_STATE = state;
+function syncState() { if (typeof window !== "undefined") window.APP_STATE = state; }
+
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove("show"), 2400);
+}
+async function copyText(text, label) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand("copy"); ta.remove();
+    }
+    toast((label || "内容") + "をコピーしました");
+  } catch (e) { toast("コピーできませんでした。長押しで選択してください"); }
+}
+function chips(items, selected, multi, key) {
+  return items.map(it =>
+    `<button type="button" class="choice" data-chip="${esc(it)}" data-multi="${multi ? 1 : 0}" data-key="${esc(key)}" aria-pressed="${selected.includes(it)}">${esc(it)}</button>`
+  ).join("");
+}
+const $app = () => document.getElementById("app");
+const $modal = () => document.getElementById("modal-root");
+
+/* ---- 画面: トップ・簡単入力 ---- */
+function viewHome() {
+  const inp = state.input;
+  const gradeLabels = ["中学1年", "中学2年", "中学3年", "指定しない"];
+  const gradeSel = inp.grade ? "中学" + inp.grade + "年" : "指定しない";
+  const durLabels = ["45分", "50分", "短時間で扱う", "指定しない"];
+  const durSel = inp.duration === "short" ? "短時間で扱う" : inp.duration ? inp.duration + "分" : "指定しない";
+  const ciByArea = ["A", "B", "C", "D"].map(a => `
+    <h3>${a}　${esc(AREA_LABELS[a])}</h3>
+    <div class="choice-group">${CONTENT_ITEMS.filter(c => c.area === a).map(c =>
+      `<button type="button" class="choice" data-ci="${c.id}" aria-pressed="${inp.contentItemIds.includes(c.id)}">${esc(c.label)}</button>`).join("")}
+    </div>`).join("");
+  return `
+  <div class="top-hero">
+    <span class="tane-mark">タ ネ ガ チャ</span>
+    <h1>道徳授業のタネガチャ</h1>
+    <p class="lede">教科書を開いた。でも授業が浮かばない。<br>そんなところから使える、道徳授業の構想支援ツールです。</p>
+    <p class="small">教材やクラスの条件から、授業の焦点・中心発問・小さな活動・振り返りのタネを3ルート提示します。完成指導案ではありません。出た案を比べ、直し、使わない判断をするためのツールです。</p>
+  </div>
+  <section class="card consult">
+    <h2>今、どこで困ってる？</h2>
+    <div class="choice-list">${CONCERNS.map(c =>
+      `<button type="button" class="choice" data-concern="${c.id}" aria-pressed="${inp.concern === c.id}">${esc(c.label)}</button>`).join("")}
+    </div>
+    <div class="field">
+      <label for="material-title">教材名（空欄でも回せます）</label>
+      <input type="text" id="material-title" value="${esc(inp.materialTitle)}" placeholder="例：教科書の教材名、地域教材名など" autocomplete="off">
+      <p class="pii-note">学校名、学級名、生徒名、家庭状況など、個人を特定できる情報は入力しないでください。</p>
+      <p class="small">入力された教材名から本文の内容を推測することはありません。</p>
+    </div>
+    <div class="field">
+      <label>どんな教材？</label>
+      <div class="choice-group">${MATERIAL_TYPES.map(m =>
+        `<button type="button" class="choice" data-mtype="${m.id}" aria-pressed="${inp.materialType === m.id}">${esc(m.label)}</button>`).join("")}
+      </div>
+    </div>
+    <button type="button" class="btn gacha block" id="btn-roll">授業のタネを3つ引く</button>
+    <details class="acc" id="detail-acc">
+      <summary>条件を少し足してから引く</summary>
+      <div class="acc-body">
+        <div class="field"><label>学年</label>
+          <div class="choice-group">${chips(gradeLabels, [gradeSel], false, "grade")}</div></div>
+        <div class="field"><label>授業時間</label>
+          <div class="choice-group">${chips(durLabels, [durSel], false, "duration")}</div></div>
+        <div class="field"><label>内容項目（分からない・未定のままでも回せます）</label>
+          ${ciByArea}
+          <p class="small">内容項目は授業の答えではなく、生成の方向を補助するために使います。</p></div>
+        <div class="field"><label>学級の様子（複数選択可）</label>
+          <div class="choice-group">${chips(CLASS_TENDENCIES, inp.classTendencies, true, "classTendencies")}</div></div>
+        <div class="field"><label>避けたい活動（複数選択可）</label>
+          <div class="choice-group">${chips(AVOIDED_ACTIVITIES, inp.avoidedActivities, true, "avoidedActivities")}</div></div>
+        <div class="field"><label>使用できるもの（複数選択可）</label>
+          <div class="choice-group">${chips(TOOLS, inp.availableTools, true, "availableTools")}</div></div>
+      </div>
+    </details>
+  </section>
+  <p class="small" style="padding:0 4px">このツールは、完成指導案を作るものではありません。出た案を教材本文、生徒の実態、年間指導計画と照らして、採用・修正・却下してください。<br>学校名、生徒名、家庭状況など、個人を特定できる情報は入力しないでください。</p>
+  `;
+}
+
+/* ---- 結果カード ---- */
+function secHtml(i, key, name, bodyHtml) {
+  const locked = !!state.locks[i][key];
+  return `
+  <div class="plan-sec">
+    <div class="sec-head">
+      <span class="sec-name">${esc(name)}</span>
+      <span class="sec-tools">
+        <button type="button" class="icon-btn ${locked ? "locked" : ""}" data-lock="${i}:${key}" aria-pressed="${locked}" aria-label="${esc(name)}をロック">${locked ? "ロック中" : "ロック"}</button>
+        <button type="button" class="icon-btn" data-redraw="${i}:${key}" aria-label="${esc(name)}だけ引き直す">引き直す</button>
+      </span>
+    </div>
+    <div class="sec-body">${bodyHtml}</div>
+  </div>`;
+}
+function planCardHtml(plan, i) {
+  const sermon = plan.sermon.ok
+    ? `<div class="ok-item">${esc(plan.sermon.messages[0])}</div>`
+    : plan.sermon.messages.map(m => `<div class="warn-item">${esc(m)}</div>`).join("");
+  return `
+  <section class="card plan-card" data-family="${plan.family}" data-plan="${i}">
+    <span class="route-badge">${esc(plan.familyShort)}　${esc(plan.familyLabel)}</span>
+    <p class="plan-view"><b>このルートで見るところ：</b>${esc(plan.view)}</p>
+    ${secHtml(i, "question", "授業の真ん中に置く問い", `<p class="q-main">${esc(plan.question.text)}</p>`)}
+    ${secHtml(i, "activity", "生徒にやってもらうこと", `<b>${esc(plan.activity.title)}</b>（約${plan.activity.duration}分）\n${esc(plan.activity.detail)}`)}
+    ${secHtml(i, "reflection", "最後に考えさせたいこと", esc(plan.reflection.text))}
+    <details class="more">
+      <summary>詳しい発問・教師の返し・見取りを見る</summary>
+      <h3>教材で確認したいところ</h3><p>${esc(plan.checkPoint)}</p>
+      <h3>止まったときの問い</h3><ul>${plan.subQuestions.map(s => `<li>${esc(s)}</li>`).join("")}</ul>
+      <h3>建前の答えが出たときの揺さぶり</h3><ul>${plan.shakes.map(s => `<li>${esc(s)}</li>`).join("")}</ul>
+      <h3>意見が偏ったときの問い</h3><p>${esc(plan.biasQuestion)}</p>
+      <h3>発言しにくいときの足場</h3><ul>${plan.supports.map(s => `<li>${esc(s)}</li>`).join("")}</ul>
+      <h3>教師の返し方</h3><ul>${plan.responses.map(s => `<li>${esc(s)}</li>`).join("")}</ul>
+      <h3>意見が分かれたときの扱い方</h3><ul>${plan.diversity.map(s => `<li>${esc(s)}</li>`).join("")}</ul>
+      <h3>授業中に見たい姿</h3><p class="small">別の立場や条件を加えながら、当初の考えをどのように広げたり修正したりしているかを見ます。</p>
+      <ul>${plan.mitori.map(s => `<li>${esc(s)}</li>`).join("")}</ul>
+      <h3>気をつけたいこと</h3><ul>${plan.notes.map(s => `<li>${esc(s)}</li>`).join("")}</ul>
+      <h3>説教化防止チェック</h3>${sermon}
+    </details>
+    <div class="reason"><b>関係しそうな内容項目候補：</b>${plan.contentCandidates.map(esc).join(" ／ ")}<br><span class="small">内容項目は、学校の年間指導計画と教材の位置付けを確認してください。</span></div>
+    <div class="btn-row">
+      <button type="button" class="btn primary" data-adopt="${i}">この案を使う</button>
+      <button type="button" class="btn" data-adjust="${i}">この案を調整する</button>
+      <button type="button" class="btn ghost" data-redraw="${i}:all">丸ごと引き直す</button>
+      <button type="button" class="btn ghost" data-copy-plan="${i}">コピー</button>
+    </div>
+  </section>`;
+}
+function viewResult() {
+  const materialNote = state.input.materialTitle
+    ? `<div class="notice">この案は教材名「${esc(state.input.materialTitle)}」から本文を解析したものではありません。教材の事実関係と合うか確認してください。</div>` : "";
+  return `
+  <h1>授業のタネ　3ルート</h1>
+  <p class="small">3案は文言違いではなく、思考の操作が異なる別ルートです。比べて、直して、使わない判断もどうぞ。</p>
+  ${materialNote}
+  ${state.plans.map((p, i) => planCardHtml(p, i)).join("")}
+  <div class="btn-row">
+    <button type="button" class="btn gacha block" id="btn-reroll-all">全く違う3案を引く</button>
+  </div>
+  <div class="btn-row">
+    <button type="button" class="btn" data-nav="home">条件を直してから引く</button>
+  </div>`;
+}
+
+/* ---- 調整シート ---- */
+function openAdjustSheet(i) {
+  $modal().innerHTML = `
+  <div class="modal-back" data-close="1">
+    <div class="modal" role="dialog" aria-label="この案を調整する">
+      <h2>この案を、もう少し調整する</h2>
+      <p class="small">選んだ調整は、この案（${esc(state.plans[i].familyShort)}）だけに反映されます。ロック中の項目は変わりません。</p>
+      <div class="choice-group">${ADJUSTMENTS.map(a =>
+        `<button type="button" class="choice" data-apply-adjust="${i}:${a.id}">${esc(a.label)}</button>`).join("")}
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn" data-sheet-redraw="${i}:question">中心発問だけ引き直す</button>
+        <button type="button" class="btn" data-sheet-redraw="${i}:activity">活動だけ引き直す</button>
+        <button type="button" class="btn" data-sheet-redraw="${i}:reflection">振り返りだけ引き直す</button>
+      </div>
+      <button type="button" class="btn block ghost" data-close-btn="1">閉じる</button>
+    </div>
+  </div>`;
+}
+
+/* ---- 編集画面 ---- */
+function makeEditable(plan) {
+  return {
+    materialTitle: state.input.materialTitle,
+    focus: plan.focus,
+    question: plan.question.text,
+    subQuestions: plan.subQuestions.join("\n"),
+    shakes: plan.shakes.concat(["意見が偏ったとき：" + plan.biasQuestion]).join("\n"),
+    activity: plan.activity.title + "（約" + plan.activity.duration + "分）\n" + plan.activity.detail,
+    supports: plan.supports.join("\n"),
+    responses: plan.responses.join("\n"),
+    reflection: plan.reflection.text,
+    mitori: "別の立場や条件を加えながら、当初の考えをどのように広げたり修正したりしているかを見ます。\n" + plan.mitori.join("\n"),
+    notes: plan.notes.join("\n"),
+    memo: "",
+    contentCandidates: plan.contentCandidates.join(" ／ ")
+  };
+}
+const EDIT_FIELDS = [
+  ["materialTitle", "教材名"],
+  ["focus", "このルートで見るところ"],
+  ["question", "授業の真ん中に置く問い"],
+  ["subQuestions", "止まったときの問い"],
+  ["shakes", "建前の答えが出たときの揺さぶり"],
+  ["activity", "生徒にやってもらうこと"],
+  ["supports", "発言しにくいときの足場"],
+  ["responses", "教師の返し方"],
+  ["reflection", "最後に考えさせたいこと"],
+  ["mitori", "授業中に見たい姿"],
+  ["notes", "気をつけたいこと"],
+  ["memo", "教員メモ"]
+];
+function viewEdit() {
+  const e = state.edited;
+  return `
+  <h1>授業のタネの編集</h1>
+  <p class="small">出力前に自由に書き換えられます。教材本文・年間指導計画・生徒の実態に合わせて調整してください。</p>
+  ${EDIT_FIELDS.map(([k, label]) => `
+    <div class="field"><label for="ed-${k}">${esc(label)}</label>
+    ${k === "materialTitle"
+      ? `<input type="text" id="ed-${k}" data-edit="${k}" value="${esc(e[k])}">`
+      : `<textarea id="ed-${k}" data-edit="${k}">${esc(e[k])}</textarea>`}</div>`).join("")}
+  <p class="small">関係しそうな内容項目候補：${esc(e.contentCandidates)}（年間指導計画と照合してください）</p>`;
+}
+function editedToText() {
+  const e = state.edited;
+  const L = [];
+  L.push("道徳授業のタネ（叩き台）");
+  L.push("【学年】" + (state.input.grade ? "中学" + state.input.grade + "年" : "（未指定）"));
+  L.push("【教材】" + (e.materialTitle || "（未記入）"));
+  L.push("【関係しそうな内容項目候補】" + e.contentCandidates);
+  L.push("【授業の焦点】" + e.focus);
+  L.push("【中心発問】" + e.question);
+  L.push("【補助発問】\n" + e.subQuestions);
+  L.push("【揺さぶり発問】\n" + e.shakes);
+  L.push("【学習活動】\n" + e.activity);
+  L.push("【支援】\n" + e.supports);
+  L.push("【教師の返し】\n" + e.responses);
+  L.push("【振り返り】" + e.reflection);
+  L.push("【見取り】\n" + e.mitori);
+  L.push("【留意点】\n" + e.notes);
+  if (e.memo) L.push("【教員メモ】\n" + e.memo);
+  L.push("※完成指導案ではなく叩き台です。教材本文・年間指導計画・生徒の実態と照合してください。");
+  return L.join("\n\n");
+}
+
+/* ---- 出力画面 ---- */
+function viewOutput() {
+  const e = state.edited;
+  return `
+  <h1>コピー・A4印刷</h1>
+  <section class="card">
+    <h2>コピー</h2>
+    <div class="btn-row">
+      <button type="button" class="btn" data-copy="all">授業案全体をコピー</button>
+      <button type="button" class="btn" data-copy="question">中心発問だけ</button>
+      <button type="button" class="btn" data-copy="activity">活動だけ</button>
+      <button type="button" class="btn" data-copy="reflection">振り返りだけ</button>
+    </div>
+  </section>
+  <section class="card">
+    <h2>A4印刷・PDF保存</h2>
+    <p class="small">A4一枚に収まるレイアウトで出力します。印刷画面からPDF保存もできます。</p>
+    <button type="button" class="btn primary block" data-print="1">A4で印刷・PDF保存する</button>
+  </section>
+  <div class="notice">出力前に、教材の事実・年間指導計画・学級の実態との照合を確認します。</div>`;
+}
+const PRINT_CHECKS = [
+  "教材の事実と合っている",
+  "学校の年間指導計画と照合した",
+  "生徒に個人的な経験の告白を求めていない",
+  "教師の望む結論へ誘導していない",
+  "少数意見や迷いを扱える",
+  "学級の実態に合わせて活動を調整した"
+];
+function showPrintChecklist() {
+  $modal().innerHTML = `
+  <div class="modal-back">
+    <div class="modal" role="dialog" aria-label="出力前の確認">
+      <h2>出力前の確認</h2>
+      ${PRINT_CHECKS.map((c, i) => `<label class="check-line"><input type="checkbox" class="check-item" data-check="${i}">${esc(c)}</label>`).join("")}
+      <div class="btn-row">
+        <button type="button" class="btn primary" id="mok" disabled>印刷へ進む</button>
+        <button type="button" class="btn ghost" data-close-btn="1">戻る</button>
+      </div>
+    </div>
+  </div>`;
+  const update = () => {
+    const all = [...document.querySelectorAll(".check-item")].every(c => c.checked);
+    document.getElementById("mok").disabled = !all;
+  };
+  document.querySelectorAll(".check-item").forEach(c => c.addEventListener("change", update));
+  document.getElementById("mok").addEventListener("click", () => {
+    $modal().innerHTML = "";
+    buildAndPrint();
+  });
+}
+function pBlock(label, body, extraCls) {
+  return `<div class="p-block ${extraCls || ""}"><div class="p-label">${esc(label)}</div><div class="p-body">${esc(body)}</div></div>`;
+}
+function buildAndPrint() {
+  const e = state.edited;
+  document.getElementById("print-root").innerHTML = `
+  <div class="print-sheet">
+    <h1>道徳授業のタネ（叩き台）</h1>
+    <div class="p-meta">
+      <span>学年：${esc(state.input.grade ? "中学" + state.input.grade + "年" : "未指定")}</span>
+      <span>教材：${esc(e.materialTitle || "未記入")}</span>
+      <span>内容項目候補：${esc(e.contentCandidates)}</span>
+    </div>
+    ${pBlock("授業の焦点", e.focus)}
+    ${pBlock("中心発問", e.question)}
+    ${pBlock("補助発問・揺さぶり発問", e.subQuestions + "\n" + e.shakes)}
+    ${pBlock("学習活動", e.activity)}
+    ${pBlock("支援", e.supports)}
+    ${pBlock("教師の返し", e.responses)}
+    ${pBlock("振り返り", e.reflection)}
+    ${pBlock("見取り", e.mitori)}
+    ${pBlock("留意点", e.notes)}
+    ${pBlock("教員メモ", e.memo || "", "p-memo")}
+    <p class="p-foot">道徳授業のタネガチャ（非公式ツール）／完成指導案ではありません。教材本文・年間指導計画・生徒の実態と照合してください。</p>
+  </div>`;
+  try { window.print(); }
+  catch (err) { toast("印刷画面を開けませんでした。ブラウザの共有・印刷機能から出力してください"); }
+}
+
+/* ---- 保存 ---- */
+function saveDraft() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      _savedAt: new Date().toISOString(), _v: APP_VERSION,
+      input: state.input, plans: state.plans, edited: state.edited, selectedPlanIndex: state.selectedPlanIndex
+    }));
+    toast("この端末に下書きを保存しました");
+  } catch (e) { toast("このブラウザでは保存できませんでした。全文コピーまたはPDF保存をご利用ください"); }
+}
+function loadDraft() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (d.input) state.input = Object.assign(defaultInput(), d.input);
+    if (d.plans) state.plans = d.plans;
+    if (d.edited) state.edited = d.edited;
+    if (d.selectedPlanIndex != null) state.selectedPlanIndex = d.selectedPlanIndex;
+    syncState();
+  } catch (e) { /* 破損データは無視 */ }
+}
+
+/* ---- ナビ ---- */
+function bottomBarHtml() {
+  if (state.screen === "edit") {
+    return `<button type="button" class="btn" data-nav="result">結果へ戻る</button>
+            <button type="button" class="btn primary" data-nav="output">コピー・印刷へ</button>`;
+  }
+  if (state.screen === "output") {
+    return `<button type="button" class="btn" data-nav="edit">編集へ戻る</button>
+            <button type="button" class="btn" data-nav="home">トップへ</button>`;
+  }
+  if (state.screen === "result") {
+    return `<button type="button" class="btn" data-nav="home">トップへ</button>`;
+  }
+  return "";
+}
+function render(screen) {
+  if (screen) state.screen = screen;
+  syncState();
+  const v = state.screen === "home" ? viewHome()
+    : state.screen === "result" ? viewResult()
+    : state.screen === "edit" ? viewEdit()
+    : viewOutput();
+  const bar = bottomBarHtml();
+  $app().innerHTML = v + (bar ? `<div class="bottom-bar no-print"><div class="inner">${bar}</div></div>` : "");
+  window.scrollTo(0, 0);
+}
+
+/* ---- イベント委譲 ---- */
+document.addEventListener("click", ev => {
+  const el = ev.target.closest("button, [data-close], .brand");
+  if (!el) return;
+
+  if (el.id === "brand-home" || (el.classList && el.classList.contains("brand"))) { render("home"); return; }
+  if (el.id === "btn-save-draft") { saveDraft(); return; }
+  if (el.dataset.close === "1" && ev.target === el) { $modal().innerHTML = ""; return; }
+  if (el.dataset.closeBtn) { $modal().innerHTML = ""; return; }
+  if (el.dataset.nav) { render(el.dataset.nav); return; }
+
+  /* トップ: 困りごと */
+  if (el.dataset.concern) {
+    state.input.concern = el.dataset.concern;
+    document.querySelectorAll("[data-concern]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.concern === el.dataset.concern)));
+    return;
+  }
+  /* トップ: 教材タイプ */
+  if (el.dataset.mtype) {
+    state.input.materialType = el.dataset.mtype;
+    document.querySelectorAll("[data-mtype]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mtype === el.dataset.mtype)));
+    return;
+  }
+  /* トップ: 内容項目（複数） */
+  if (el.dataset.ci) {
+    const id = el.dataset.ci;
+    const arr = state.input.contentItemIds;
+    const idx = arr.indexOf(id);
+    if (idx >= 0) arr.splice(idx, 1); else arr.push(id);
+    el.setAttribute("aria-pressed", String(arr.includes(id)));
+    return;
+  }
+  /* 詳細チップ（学年・時間・複数選択群） */
+  if (el.dataset.chip !== undefined && el.dataset.key) {
+    const key = el.dataset.key, val = el.dataset.chip, multi = el.dataset.multi === "1";
+    if (key === "grade") {
+      state.input.grade = val === "指定しない" ? null : Number(val.replace(/[^0-9]/g, ""));
+    } else if (key === "duration") {
+      state.input.duration = val === "指定しない" ? null : val === "短時間で扱う" ? "short" : Number(val.replace(/[^0-9]/g, ""));
+    } else if (multi) {
+      const arr = state.input[key];
+      if (val.startsWith("特に指定しない")) { state.input[key] = arr.includes(val) ? [] : [val]; }
+      else {
+        const i2 = arr.indexOf("特に指定しない"); if (i2 >= 0) arr.splice(i2, 1);
+        const idx = arr.indexOf(val);
+        if (idx >= 0) arr.splice(idx, 1); else arr.push(val);
+      }
+    }
+    if (multi) {
+      const arr = state.input[key];
+      document.querySelectorAll(`[data-key="${key}"]`).forEach(b => b.setAttribute("aria-pressed", String(arr.includes(b.dataset.chip))));
+    } else {
+      document.querySelectorAll(`[data-key="${key}"]`).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.chip === val)));
+    }
+    syncState();
+    return;
+  }
+  /* ガチャ */
+  if (el.id === "btn-roll") {
+    const t = document.getElementById("material-title");
+    if (t) state.input.materialTitle = t.value.trim();
+    state.plans = generatePlans(state.input);
+    state.locks = { 0: {}, 1: {}, 2: {} };
+    state.selectedPlanIndex = null;
+    render("result");
+    return;
+  }
+  if (el.id === "btn-reroll-all") {
+    state.plans = generatePlans(state.input, state.plans, [state.locks[0], state.locks[1], state.locks[2]]);
+    render("result");
+    return;
+  }
+  /* ロック */
+  if (el.dataset.lock) {
+    const [i, key] = el.dataset.lock.split(":");
+    state.locks[i][key] = !state.locks[i][key];
+    render("result");
+    return;
+  }
+  /* 部分引き直し */
+  if (el.dataset.redraw || el.dataset.sheetRedraw) {
+    const [iStr, key] = (el.dataset.redraw || el.dataset.sheetRedraw).split(":");
+    const i = Number(iStr);
+    state.plans[i] = redrawPlan(state.input, state.plans, i, key, state.locks[i]);
+    $modal().innerHTML = "";
+    render("result");
+    toast(key === "all" ? "この案を引き直しました" : "引き直しました（ロック中の項目は維持）");
+    return;
+  }
+  /* 調整シート */
+  if (el.dataset.adjust) { openAdjustSheet(Number(el.dataset.adjust)); return; }
+  if (el.dataset.applyAdjust) {
+    const [iStr, adjId] = el.dataset.applyAdjust.split(":");
+    const i = Number(iStr);
+    state.plans[i] = applyAdjustment(state.input, state.plans, i, adjId, state.locks[i]);
+    $modal().innerHTML = "";
+    render("result");
+    toast("調整を反映しました");
+    return;
+  }
+  /* コピー（結果カード） */
+  if (el.dataset.copyPlan) {
+    copyText(planToText(state.input, state.plans[Number(el.dataset.copyPlan)]), "この案");
+    return;
+  }
+  /* 採用 */
+  if (el.dataset.adopt) {
+    state.selectedPlanIndex = Number(el.dataset.adopt);
+    state.edited = makeEditable(state.plans[state.selectedPlanIndex]);
+    render("edit");
+    return;
+  }
+  /* 出力コピー */
+  if (el.dataset.copy) {
+    const e = state.edited;
+    const map = { all: [editedToText(), "授業案全体"], question: [e.question, "中心発問"], activity: [e.activity, "活動"], reflection: [e.reflection, "振り返り"] };
+    const [txt, label] = map[el.dataset.copy];
+    copyText(txt, label);
+    return;
+  }
+  /* 印刷 */
+  if (el.dataset.print) { showPrintChecklist(); return; }
+});
+
+document.addEventListener("input", ev => {
+  const el = ev.target;
+  if (el.id === "material-title") { state.input.materialTitle = el.value; syncState(); return; }
+  if (el.dataset && el.dataset.edit) { state.edited[el.dataset.edit] = el.value; syncState(); return; }
+});
+document.addEventListener("keydown", ev => {
+  if (ev.key === "Enter" && ev.target.id === "brand-home") render("home");
+});
+
+loadDraft();
+render("home");
+</script>
+</body>
+</html>
