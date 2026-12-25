@@ -22,6 +22,8 @@ const qa = sel => [...d.querySelectorAll(sel)];
 const btnByText = txt => qa("button").find(b => b.textContent.trim().startsWith(txt));
 
 /* ---- トップ ---- */
+t("入口: ガチャを引く／くわしく決めて引く", !!q("#easy-start") && !!btnByText("くわしく決めて引く"));
+click(btnByText("くわしく決めて引く"));
 t("初期描画: トップ画面", d.body.textContent.includes("道徳授業のタネガチャ"));
 t("初期表示: 副題（答えではなく、考える角度を引く。）", d.body.textContent.includes("答えではなく、考える角度を引く。"));
 t("初期表示: 短い説明", d.body.textContent.includes("教科書を開いた。でも授業が浮かばない。"));
@@ -114,6 +116,7 @@ t("下書きが端末内に保存される", window.localStorage.getItem("doutok
 
 /* ---- 条件を足してから引く（詳細条件） ---- */
 click(btnByText("トップへ"));
+if (!q("#detail-acc")) click(btnByText("くわしく決めて引く"));
 q("#detail-acc").open = true;
 click(qa("[data-key='classTendencies']").find(b => b.dataset.chip === "建前の回答が多い"));
 click(qa("[data-key='avoidedActivities']").find(b => b.dataset.chip === "ペア活動"));
